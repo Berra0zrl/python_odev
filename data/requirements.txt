@@ -1,0 +1,10 @@
+# --- Çalışma zamanı bağımlılıkları -------------------------------------
+requests>=2.31,<3
+beautifulsoup4>=4.12,<5
+lxml>=5.0
+
+# --- Opsiyonel: yalnızca dinamik (JavaScript ile basılan) kadro sayfaları
+# selenium>=4.15
+
+# --- Test / geliştirme --------------------------------------------------
+pytest>=8.0
