@@ -1,11 +1,9 @@
-"""Veri modeli paketi.
+"""Veri modeli: diğer katmanlar sınıfları buradan import eder.
 
-`Akademisyen` sınıfı ekip sözleşmesidir; diğer katmanlar sınıfı buradan
-import etmelidir::
-
-    from models import Akademisyen
+    from models import Akademisyen, Alan, Universite
 """
 
 from models.akademisyen import Akademisyen
+from models.alan import Alan, Universite
 
-__all__ = ["Akademisyen"]
+__all__ = ["Akademisyen", "Alan", "Universite"]
