@@ -1,0 +1,12 @@
+[
+  {"ad": "Ayşe Yılmaz", "unvan": "Prof. Dr.", "birim": "Ankara Örnek Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Machine Learning", "Computer Vision", "Natural Language Processing"]},
+  {"ad": "John Smith", "unvan": "Doç. Dr.", "birim": "İstanbul Deneme Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Machine Learning", "Natural Language Processing", "Robotics"]},
+  {"ad": "Can Demir", "unvan": "Dr. Öğr. Üyesi", "birim": "Bursa Test Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Robotics", "Control Systems"]},
+  {"ad": "Elif Kaya", "unvan": "Prof. Dr.", "birim": "Ankara Örnek Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Computer Networks", "Cybersecurity"]},
+  {"ad": "Mehmet Öz", "unvan": "Doç. Dr.", "birim": "İstanbul Deneme Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Cybersecurity", "Cryptography"]},
+  {"ad": "Zeynep Ak", "unvan": "Dr. Öğr. Üyesi", "birim": "Bursa Test Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Quantum Computing"]},
+  {"ad": "Ali Veli", "unvan": "Dr. Öğr. Üyesi", "birim": "Ankara Örnek Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Machine Learning"]},
+  {"ad": "Ali Veli", "unvan": "Prof. Dr.", "birim": "İstanbul Deneme Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Databases"]},
+  {"ad": "Deniz Ateş", "unvan": "Doç. Dr.", "birim": "Bursa Test Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Computer Vision", "Robotics"]},
+  {"ad": "Selin Çelik", "unvan": "Dr. Öğr. Üyesi", "birim": "İstanbul Deneme Üniversitesi - Bilgisayar Mühendisliği", "calisma_alanlari": ["Natural Language Processing", "Machine Learning"]}
+]
