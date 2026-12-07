@@ -310,3 +310,144 @@ Hatalar (3):
 - [ ] Ekstra — 47 sitenin URL/seçicilerinin doğrulanması, 40+ üniversiteden
       gerçek veri toplanması
 - [ ] Ekstra — `Akademisyen` sınıfının ekip arkadaşının sürümüyle değiştirilmesi
+
+---
+
+## 8. Analiz, görselleştirme ve menü (3. kişi)
+
+Bu bölüm veri ve graf katmanlarının üzerine kurulan kısmı anlatır: ileri
+sorgular (6–10), performans karşılaştırması, NetworkX + Matplotlib çizimleri
+ve bütün sorgulara erişilen komut satırı menüsü. Bu modüller veri ve graf
+katmanındaki dosyaları değiştirmez; yalnızca onların fonksiyonlarını çağırır.
+
+### 8.1 Dosyalar
+
+```
+├── uygulama.py              # komut satırı menüsü (ödev 4.6) — programın giriş noktası
+├── graf/ileri_sorgular.py   # sorgu 6–10 (ödev 4.2)
+├── performans.py            # tüm çiftler vs ters indeks süre ölçümü (ödev 4.4)
+├── gorsellestirme.py        # genel ağ + yakın çevre çizimleri (ödev 4.5)
+├── ciktilar/                # üretilen tablo, CSV ve PNG'ler (rapora girer)
+└── tests/
+    ├── test_ileri_sorgular.py        # sorgu 6–10 birim testleri
+    ├── test_ileri_sorgular_capraz.py # sorgu 6–10, rastgele veride kaba kuvvetle karşılaştırma
+    ├── test_performans.py            # iki yöntemin aynı sonucu vermesi, ölçüm, çıktılar
+    ├── test_gorsellestirme.py        # alt graf seçimi, yerleşim, PNG çıktısı
+    ├── test_uygulama.py              # menü: her seçenek, hatalı girdi, rastgele girdi
+    └── test_gercek_veri.py           # gerçek veride ödev şartları (veri yoksa atlanır)
+```
+
+Ek bağımlılıklar (`requirements.txt` içinde): `matplotlib`, `networkx` ve
+NetworkX'in büyük graflarda yerleşim için kullandığı `scipy`.
+
+### 8.2 Menü (`uygulama.py`)
+
+```bash
+python uygulama.py                     # data/processed/akademisyenler.json varsa onu, yoksa örnek veriyi yükler
+python uygulama.py --dosya veri.csv    # başka bir JSON/CSV dosyası
+python uygulama.py --acma              # çizimleri kaydet ama otomatik açma
+```
+
+Menü kodları ödevdeki sorgu numaralarıyla aynıdır:
+
+| Kod | İşlem | Kullanılan fonksiyon |
+|---|---|---|
+| `1a` `1b` `1c` | Alandaki akademisyenler / akademisyenin alanları / üniversitedeki akademisyenler | `graf/sorgular.py` |
+| `2` | İki akademisyen arasındaki en kısa yol (BFS) | `en_kisa_yol` |
+| `3` | En çok alanlı akademisyenler, en kalabalık alanlar (derece) | `en_cok_alanli_akademisyenler`, `en_kalabalik_alanlar` |
+| `4` | Benzerlik grafındaki bağlantılı bileşenler | `baglantili_bilesenler` |
+| `5` | Bir akademisyene en benzer akademisyenler (Jaccard) | `benzer_akademisyenler` |
+| `6` | Üniversitelerin en güçlü 5 alanı | `universitenin_guclu_alanlari` |
+| `7` | Alan profili birbirine benzeyen üniversite çiftleri | `benzer_universiteler` |
+| `8` | Farklı üniversitelerden en benzer akademisyen çiftleri | `isbirligi_onerileri` |
+| `9` | Yalnızca 1–2 üniversitede çalışılan alanlar | `nadir_alanlar` |
+| `10` | Danışman önerisi (isteğe bağlı üniversite filtresi) | `danisman_onerisi` |
+| `p` | Performans karşılaştırması (yüklü veri ya da sentetik veri) | `performans.olcum_yap` |
+| `g` | Dört graftan birinin genel çizimi | `gorsellestirme.genel_ag` |
+| `c` | Akademisyen / alan / üniversite çevresi çizimi | `akademisyen_cevresi`, `alan_cevresi`, `universite_cevresi` |
+| `o` | Veri ve dört grafın düğüm/kenar özeti | `AkademikAg.ozet` |
+| `0` | Çıkış | |
+
+Hatalı girdide program çökmez:
+
+* **Bulunamayan ad:** en yakın adlar önerilir ("Bunu mu demek istediniz:
+  Selin Çelik? (E/H)"). Türkçe harf farkı (`selin celik`), kısmi ad (`ankara`)
+  ve bilinen kısaltmalar (`ODTÜ`, `metu`, `boun`, `itu`) tanınır.
+* **Aynı adda birden çok akademisyen:** üniversitesiyle listelenir, numarayla seçilir.
+* **Alan adları:** kısaltma ve Türkçe ad kabul edilir (`ML`, `robotik`,
+  `derin öğrenme`); 1. kişinin normalizasyon sözlüğü kullanılır.
+* **Sayılar:** sayı yerine yazı ya da sınır dışı değer girilirse soru tekrarlanır.
+* **Ctrl+C** o anki işlemi iptal edip menüye döner; **Ctrl+Z / Ctrl+D**
+  (girdi sonu) programı düzgünce kapatır. Beklenmeyen bir hata olsa bile
+  mesaj gösterilir ve menü açık kalır.
+
+### 8.3 İleri sorgular (`graf/ileri_sorgular.py`)
+
+| Sorgu | Yöntem | Karmaşıklık |
+|---|---|---|
+| 6 — Güçlü alanlar | Üniversite–Alan grafında üniversitenin komşuları, kenar ağırlığına (akademisyen sayısı) göre ilk k | O(d log k) |
+| 7 — Benzer üniversiteler | Her üniversitenin alan profili (alan → akademisyen sayısı) vektörü; çiftler arasında kosinüs benzerliği | O(U² · m) |
+| 8 — İşbirliği önerisi | Benzerlik grafının kenarları gezilir, aynı üniversitedeki ve aynı adlı çiftler atlanır, en iyi k çift min-heap'te tutulur | O(E log k) |
+| 9 — Nadir alanlar | Üniversite–Alan grafında alanın derecesi = çalışıldığı üniversite sayısı | O(m log m) |
+| 10 — Danışman önerisi | İlgi alanları alanlara çevrilir; ters indeksle (alanın komşuları) adaylar bulunur, Jaccard skoruyla sıralanır | O(Σ d + c log k) |
+
+Sorgu 8, adı aynı olan iki kişiyi eşleştirmez: OpenAlex aynı akademisyeni
+birden çok kurumda listeleyebildiği için (gerçek veride 90 ad tekrar ediyor)
+bu çift büyük olasılıkla aynı kişidir.
+
+### 8.4 Performans (`performans.py`)
+
+```bash
+python performans.py                          # gerçek veri varsa onu, yoksa sentetik veriyi kullanır
+python performans.py --sentetik --sentetik-n 3000
+python performans.py --boyutlar 100 500 1000 --tekrar 5
+```
+
+Benzerlik iki yöntemle hesaplanır: (a) bütün çiftler karşılaştırılır,
+(b) `alan → akademisyenler` ters indeksiyle yalnızca en az bir ortak alanı
+olan çiftlere bakılır. Süreler `time.perf_counter` ile ölçülür. Her ölçüm 3
+kez yapılıp en kısası alınır; ölçüm sırasında çöp toplayıcı kapatılır. İki
+yöntemin sonucu her boyutta karşılaştırılır; farklıysa program hata verir.
+Çıktılar: `ciktilar/performans.md` (rapor tablosu), `performans.csv`,
+`performans.png`.
+
+Gerçek veride (4.590 akademisyen, 47 üniversite) ters indeks **yaklaşık 4 kat**
+hızlıdır: çiftlerin %90'ının hiç ortak alanı yoktur ve (b) bunlara hiç bakmaz.
+
+### 8.5 Görselleştirme (`gorsellestirme.py`)
+
+Her çizim iki adımdır: önce neyin çizileceği bir NetworkX grafı olarak seçilir,
+sonra Matplotlib ile PNG'ye kaydedilir (`ciktilar/`).
+
+```python
+import gorsellestirme as gz
+gz.ciz(gz.genel_ag(ag, "benzerlik"))                 # genel görünüm, düğüm boyutu = derece
+gz.ciz(gz.akademisyen_cevresi(ag, "Sinan Kalkan"))    # alanları + en benzer 12 kişi
+gz.ciz(gz.alan_cevresi(ag, "Deep Learning"))          # alandaki kişiler + ilişkili alanlar
+gz.ciz(gz.universite_cevresi(ag, "Bilkent Üniversitesi"))  # güçlü alanlar + benzer üniversiteler
+```
+
+* **Genel görünüm:** 500'den fazla düğümde, önce alanlar yerleştirilir,
+  akademisyenler alanlarının ortalama konumuna konur (O(n); `spring_layout`
+  binlerce düğümde dakikalar sürer). Ağırlıklı graflarda en güçlü 6.000 kenar
+  çizilir. Bağlantısız küçük parçalar ana kümenin altına dizilir.
+* **Yakın çevre:** merkez ortada, birinci halkada alanları, ikinci halkada
+  benzer kişiler ya da üniversiteler bulunur. Yüzlerce düğümlü bir grafiği
+  tek resimde okumak zor olduğu için asıl inceleme bu çizimlerle yapılır.
+
+### 8.6 Testler
+
+```bash
+python -m pytest -q
+```
+
+Bu bölümün dosyaları için 276 test vardır (projenin tamamında 432):
+
+* Sorgu 6–10, rastgele üretilmiş 5 veri setinde **kaba kuvvetle**
+  (bütün çiftler, döngüyle) hesaplanan sonuçlarla karşılaştırılır.
+* İki benzerlik yöntemi, Python `set` işlemleriyle hesaplanan referansla ve
+  2. kişinin benzerlik grafındaki ağırlıklarla birebir aynı çıkmalıdır.
+* Menü, her seçenek için doğru ve hatalı girdilerle uçtan uca çalıştırılır;
+  ayrıca 40 farklı rastgele girdi dizisinin hiçbiri programı çökertmemelidir.
+* `test_gercek_veri.py`, toplanan veride en az 30 üniversite olduğunu, kişisel
+  veri bulunmadığını ve menünün gerçek veride çalıştığını doğrular.
