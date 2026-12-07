@@ -3,6 +3,11 @@ requests>=2.31,<3
 beautifulsoup4>=4.12,<5
 lxml>=5.0
 
+# --- Performans grafiği ve ağ görselleştirme (3. kişi) -------------------
+matplotlib>=3.8
+networkx>=3.2
+scipy>=1.11  # NetworkX, 500+ düğümlü graflarda yerleşim (spring_layout) için kullanır
+
 # --- Opsiyonel: yalnızca dinamik (JavaScript ile basılan) kadro sayfaları
 # selenium>=4.15
 
