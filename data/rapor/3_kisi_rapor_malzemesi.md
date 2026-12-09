@@ -3,8 +3,8 @@
 Bu dosya, proje raporunun 3. kişiye ait bölümleri için hazırlanmış
 malzemedir. Rapora doğrudan alınabilir ya da kısaltılarak kullanılabilir.
 Bütün sayılar ve örnek çıktılar toplanan gerçek veriden alınmıştır
-(`data/processed/akademisyenler.json`: 47 üniversite, 4.590 akademisyen,
-124 farklı alan). Resimler `ciktilar/` klasöründedir.
+(`data/processed/akademisyenler.json`: 47 üniversite, 4.496 akademisyen,
+45 farklı alan). Resimler `ciktilar/` klasöründedir.
 
 ---
 
@@ -39,12 +39,12 @@ grafların komşuluk bilgisini kullanır; hiçbiri veriyi baştan taramaz.
 çalışılan alanlardır; kenar ağırlığı o alanda çalışan akademisyen sayısıdır.
 Ağırlığa göre en büyük 5 komşu `heapq` ile seçilir (eşitlikte alfabetik).
 Karmaşıklık O(d log k), d = üniversitenin derecesi. 47 üniversitenin hepsi
-için toplam süre 3,5 ms.
+için toplam süre yaklaşık 6 ms.
 
 | Üniversite | En güçlü 5 alan (akademisyen sayısı) |
 |---|---|
-| Orta Doğu Teknik Üniversitesi | Deep Learning (14), Information Retrieval (14), Optimization (14), Computer Vision (11), Remote Sensing (8) |
-| Bilkent Üniversitesi | Computer Networks (16), Optimization (11), Theory of Computation (11), Cybersecurity (10), Computer Vision (9) |
+| Orta Doğu Teknik Üniversitesi | Deep Learning (14), Information Retrieval (14), Computer Vision (13), Optimization (13), Signal Processing (11) |
+| Bilkent Üniversitesi | Signal Processing (18), Computer Networks (16), Theory of Computation (13), Computer Vision (12), Optimization (11) |
 
 ### Sorgu 7 — Benzer üniversiteler
 
@@ -57,16 +57,16 @@ akademisyen sayısı (Üniversite–Alan grafındaki komşu ağırlıkları). İ
 Kosinüs seçilmesinin nedeni: üniversitelerin kadro büyüklüğü farklıdır;
 kosinüs vektörün uzunluğundan bağımsız olarak yalnızca alan dağılımının
 şeklini karşılaştırır. Bütün üniversite çiftleri karşılaştırılır: O(U² · m);
-U = 47 için 23 ms.
+U = 47 için yaklaşık 50 ms.
 
 | Çift | Kosinüs |
 |---|---|
-| Bursa Uludağ Üniversitesi – Van Yüzüncü Yıl Üniversitesi | 0,915 |
-| Gazi Üniversitesi – Sakarya Üniversitesi | 0,914 |
-| Marmara Üniversitesi – Van Yüzüncü Yıl Üniversitesi | 0,898 |
+| Bursa Uludağ Üniversitesi – Van Yüzüncü Yıl Üniversitesi | 0,938 |
+| Marmara Üniversitesi – Van Yüzüncü Yıl Üniversitesi | 0,930 |
+| Ondokuz Mayıs Üniversitesi – Sakarya Üniversitesi | 0,927 |
 
 Tek bir üniversite de verilebilir. Örneğin Bilkent'e en benzer üniversiteler:
-TOBB ETÜ (0,83), Sabancı (0,78), ODTÜ (0,77).
+Boğaziçi (0,85), TOBB ETÜ (0,85), Sabancı (0,84).
 
 ### Sorgu 8 — Üniversiteler arası işbirliği önerisi
 
@@ -76,15 +76,17 @@ gezilir. Şu çiftler atlanır:
 
 * aynı üniversitedeki çiftler,
 * **adı aynı olan çiftler:** OpenAlex aynı kişiyi birden çok kurumda
-  listeleyebilir; gerçek veride 90 ad birden fazla üniversitede geçer. Bu
-  kural olmadan sorgu bir kişiye kendisiyle işbirliği öneriyordu.
+  listeleyebilir. Ad ve alanları birebir aynı olan bu kayıtlar temizleme
+  adımında tek kayda indirilir; alanları farklı olduğu için ayrı bırakılan
+  18 ad hâlâ birden fazla üniversitede geçer. Bu kural olmadan sorgu bir
+  kişiye kendisiyle işbirliği önerebilirdi.
 
 Kalan çiftler arasından en iyi k tanesi bir **min-heap**'te tutulur.
 Sıralama: önce Jaccard, eşitlikte ortak alan sayısı fazla olan. Tek ortak
 alanı olan iki kişinin J = 1,0 alması, beş ortak alanı olanlardan daha güçlü
 bir eşleşme sayılmaz.
 
-Gerçek verideki benzerlik grafında yaklaşık 986 bin kenar olduğu için iki
+Gerçek verideki benzerlik grafında yaklaşık 1,17 milyon kenar olduğu için iki
 hızlandırma yapılır:
 
 1. Jaccard'ı heap'teki en zayıf öneriden düşük olan kenar başka hiçbir işlem
@@ -94,29 +96,34 @@ hızlandırma yapılır:
    yapılmaz.
 
 Karmaşıklık O(E log k). İlk sürüm 3.000 kişilik sentetik veride 12 saniye
-sürüyordu; bu iki değişiklikle 1,2 saniyeye indi. Gerçek veride 0,5 saniye
-sürüyor.
+sürüyordu; bu iki değişiklikle 1,2 saniyeye indi. Gerçek veride yaklaşık
+1,5 saniye sürüyor.
 
 | Akademisyen A | Akademisyen B | J | Ortak alanlar |
 |---|---|---|---|
-| Allan Kazakov (Bahçeşehir) | Egemen Kaçıkan (İYTE) | 1,00 | Deep Learning, Domain Adaptation and Few-Shot Learning, Topic Modeling, Machine Learning, NLP |
-| Hakkı Alparslan Ilgın (Ankara) | Hasan F. Ateş (Özyeğin) | 1,00 | Image Processing, Advanced Data Compression Techniques, Image and Video Quality Assessment, Computer Vision, Deep Learning |
-| Ahmet Murat Tekalp (Koç) | Orhan Akbulut (Kocaeli) | 1,00 | Image Processing, Image and Video Quality Assessment, Computer Vision, Advanced Data Compression Techniques |
+| Abdulkadir Şengür (Fırat) | Elena Battini Sönmez (İstanbul Bilgi) | 1,00 | Computer Vision, Deep Learning, Pattern Recognition, Information Retrieval |
+| Ahmet Arslan (Eskişehir Teknik) | Fazlı Can (Bilkent) | 1,00 | Information Retrieval, Natural Language Processing, Database Systems, Data Mining |
+| Ali Değirmenci (Ankara Yıldırım Beyazıt) | Masum Shah Junayed (Bahçeşehir) | 1,00 | Machine Learning, Health Informatics, Deep Learning, Computer Vision |
 
 ### Sorgu 9 — Nadir alanlar
 
 Üniversite–Alan grafında bir alanın derecesi, o alanın çalışıldığı
-üniversite sayısıdır. Derecesi 1 ya da 2 olan alanlar listelenir (eşik
-değiştirilebilir). Karmaşıklık O(m log m). Gerçek veride 124 alanın 10'u
-nadirdir; 7'si yalnızca bir üniversitede çalışılıyor:
+üniversite sayısıdır. Derecesi eşik değerinden küçük ya da eşit olan alanlar
+listelenir; eşik kullanıcıdan alınır (menüde varsayılan 10). Karmaşıklık
+O(m log m).
 
-| Alan | Üniversite(ler) |
-|---|---|
-| Expert finding and Q&A systems | Karabük Üniversitesi |
-| Image and Video Stabilization | Erciyes Üniversitesi |
-| COVID-19 Digital Contact Tracing | Ankara Yıldırım Beyazıt Üniversitesi, Gaziantep Üniversitesi |
-| History of Computing Technologies | Boğaziçi Üniversitesi, TED Üniversitesi |
-| Spreadsheets and End-User Computing | Konya Teknik Üniversitesi, Sabancı Üniversitesi |
+Alanlar normalize edildikten sonra (45 alan) hiçbir alan yalnızca 1–2
+üniversitede çalışılmıyor; en nadir iki alan şunlardır:
+
+| Alan | Üniversite sayısı | Üniversiteler |
+|---|---|---|
+| Mobile Computing | 3 | Karabük, Muğla Sıtkı Koçman, TED |
+| Software Testing | 6 | Ankara Yıldırım Beyazıt, Ankara, Boğaziçi, Gebze Teknik, İYTE, Marmara |
+
+Normalizasyondan önce OpenAlex'in ham konu adları (ör. "COVID-19 Digital
+Contact Tracing") ayrı alan sayıldığı için tek üniversitede görünen çok
+sayıda "nadir alan" vardı; bunlar aslında daha genel bir alanın alt
+konularıydı.
 
 ### Sorgu 10 — Danışman önerisi
 
@@ -136,7 +143,7 @@ nadirdir; 7'si yalnızca bir üniversitede çalışılıyor:
 
 | Akademisyen | Skor | Eşleşen alanlar |
 |---|---|---|
-| Deniz Zeyrek | 0,50 | Natural Language Processing |
+| Ferda Nur Alpaslan | 0,67 | Deep Learning, Natural Language Processing |
 | Melik Dölen | 0,50 | Deep Learning |
 | Ahmet Buğra Koku | 0,33 | Deep Learning |
 
@@ -156,6 +163,11 @@ alan kümesidir; çıktı, ortak alanı olan her çift için Jaccard değeridir.
   sonra gelen kişiler sayılır: bir kişi kaç listede geçiyorsa o kadar ortak
   alan vardır. Ortak alanı olmayan çiftler hiçbir listede birlikte geçmediği
   için hiç incelenmez. İncelenen çift sayısı Σ C(d, 2); d = alanın derecesi.
+* **(c) AkademikAg:** (a) ve (b) bu dosyada karşılaştırma için yalın hâliyle
+  yazılmıştır. Projenin asıl kullandığı kod 2. kişinin
+  `AkademikAg._benzerlik_grafi` metodudur: (b) ile aynı ters indeks yöntemi,
+  ek olarak sonucu `Graf` nesnesine kenar olarak yazar. Aynı örneklemde
+  ölçülür ve kurduğu kenar sayısının (a)/(b) ile aynı olduğu doğrulanır.
 
 Ölçüm `time.perf_counter` ile yapılır. Her ölçüm 3 kez tekrarlanır ve en
 kısa süre alınır: süreyi yalnızca dış etkenler (başka programlar, işletim
@@ -168,17 +180,17 @@ kod gerçekten aynı işi yapıyor.
 
 ### Sonuçlar (gerçek veri)
 
-| Akademisyen (n) | (a) Tüm çiftler | (b) Ters indeks | Hızlanma (a/b) | (a) incelenen çift | (b) incelenen çift | Hiç bakılmayan çift | Benzer çift (kenar) |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | 0.4 ms | 0.2 ms | 1.9× | 4,950 | 499 | %89.9 | 452 |
-| 250 | 2.8 ms | 1.0 ms | 2.8× | 31,125 | 3,432 | %89.0 | 3,175 |
-| 500 | 11.9 ms | 3.4 ms | 3.5× | 124,750 | 13,036 | %89.6 | 11,989 |
-| 1,000 | 49.4 ms | 12.2 ms | 4.0× | 499,500 | 51,597 | %89.7 | 48,494 |
-| 2,000 | 199.0 ms | 48.6 ms | 4.1× | 1,999,000 | 204,388 | %89.8 | 192,209 |
-| 3,000 | 453.5 ms | 108.1 ms | 4.2× | 4,498,500 | 448,047 | %90.0 | 419,456 |
-| 4,590 | 1.47 s | 359.3 ms | 4.1× | 10,531,755 | 1,052,704 | %90.0 | 986,247 |
+| Akademisyen (n) | (a) Tüm çiftler | (b) Ters indeks | Hızlanma (a/b) | (a) incelenen çift | (b) incelenen çift | Hiç bakılmayan çift | Benzer çift (kenar) | (c) AkademikAg grafı |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 1.2 ms | 0.7 ms | 1.8× | 4,950 | 596 | %88.0 | 543 | 0.9 ms |
+| 250 | 7.4 ms | 2.7 ms | 2.7× | 31,125 | 4,011 | %87.1 | 3,787 | 5.4 ms |
+| 500 | 30.5 ms | 9.3 ms | 3.3× | 124,750 | 15,220 | %87.8 | 14,264 | 20.6 ms |
+| 1,000 | 134.3 ms | 36.4 ms | 3.7× | 499,500 | 62,521 | %87.5 | 59,058 | 83.9 ms |
+| 2,000 | 566.5 ms | 157.2 ms | 3.6× | 1,999,000 | 259,126 | %87.0 | 243,893 | 363.0 ms |
+| 3,000 | 1.26 s | 335.3 ms | 3.8× | 4,498,500 | 544,321 | %87.9 | 514,354 | 763.8 ms |
+| 4,496 | 2.77 s | 770.3 ms | 3.6× | 10,104,760 | 1,243,394 | %87.7 | 1,173,935 | 2.17 s |
 
-Veri: akademisyenler.json (4.590 akademisyen, 47 üniversite). Tablo
+Veri: akademisyenler.json (4.496 akademisyen, 47 üniversite). Tablo
 `python performans.py` ile yeniden üretilebilir (`ciktilar/performans.md`).
 
 ![Performans grafiği](../ciktilar/performans.png)
@@ -188,20 +200,25 @@ Veri: akademisyenler.json (4.590 akademisyen, 47 üniversite). Tablo
 * İki yöntemin süresi de n ile yaklaşık karesel büyür. n iki katına
   çıktığında (1.000 → 2.000) her ikisi de yaklaşık 4 kat yavaşlar. Ters indeks
   karmaşıklık sınıfını değiştirmez; sabit çarpanı küçültür.
-* Ters indeks çiftlerin **%90'ına hiç bakmaz**, çünkü bu çiftlerin ortak
-  alanı yoktur. İncelenen çift sayısı yaklaşık 10 kat azalır, süre ise
-  yaklaşık 4 kat azalır. Fark şuradan gelir: (a)'da tek bir çiftin maliyeti
+* Ters indeks çiftlerin **%88'ine hiç bakmaz**, çünkü bu çiftlerin ortak
+  alanı yoktur. İncelenen çift sayısı yaklaşık 8 kat azalır, süre ise
+  yaklaşık 3,7 kat azalır. Fark şuradan gelir: (a)'da tek bir çiftin maliyeti
   C diliyle yazılmış hızlı bir küme kesişimidir; (b)'de her çift için Python
   sözlüğünde bir sayaç artırılır. Çift başına iş (b)'de daha pahalıdır, ama
   çok daha az çift olduğu için toplam süre kısalır.
 * Kazanç verinin yapısına bağlıdır. 80 alanlı sentetik veride alanların
   birkaçı çok kalabalık olduğu için çiftlerin yalnızca yaklaşık yarısı
-  eleniyordu ve hızlanma 1,8 kattı. Gerçek veride 124 alan daha dağınık
-  olduğu için hızlanma 4 kata çıkıyor. Ters indeksin kazancı, "hiç
+  eleniyordu ve hızlanma 1,8 kattı. Gerçek veride alanlar daha dağınık
+  olduğu için hızlanma 3,5–4 kata çıkıyor. Ters indeksin kazancı, "hiç
   bakılmayan çift" oranıyla doğrudan ilişkilidir.
-* (b)'nin incelediği çift sayısı (1.052.704), benzer çift sayısından
-  (986.247) biraz fazladır: aynı çift, birden çok ortak alanın listesinde
+* (b)'nin incelediği çift sayısı (1.243.394), benzer çift sayısından
+  (1.173.935) biraz fazladır: aynı çift, birden çok ortak alanın listesinde
   geçtiği için birden çok kez sayılır.
+* (c), (b) ile aynı sayımı yapar ama ayrıca 1,17 milyon kenarı `Graf`
+  nesnesine yazar; bu yüzden (b)'den yavaş, kaba kuvvetten (a) hızlıdır.
+  Kenarlar ilk sürümde tek tek `kenar_ekle` ile ekleniyordu ve (c) kaba
+  kuvvetten bile yavaştı (4.496 kişide 5,9 s); toplu ekleme
+  (`Graf.toplu_kenar_ekle`) ile 2,2 saniyeye indi.
 
 ---
 
@@ -222,10 +239,11 @@ yüksek dereceli düğümler etiketlenir.
 
 * `spring_layout` her adımda bütün düğüm çiftlerine baktığı için binlerce
   düğümde dakikalar sürer. 500'den fazla düğümde **alan temelli yerleşim**
-  kullanılır: önce yalnızca 124 alan Alan grafına göre yerleştirilir, sonra
+  kullanılır: önce yalnızca 45 alan Alan grafına göre yerleştirilir, sonra
   her akademisyen alanlarının ortalama konumuna konur. O(n) sürede biter
-  (4.714 düğüm 1,4 s) ve benzer akademisyenler kendiliğinden yan yana düşer.
-* Benzerlik grafında 986 bin kenar vardır. Hepsini çizmek tek bir siyah
+  (4.541 düğüm yaklaşık 2,5 s) ve benzer akademisyenler kendiliğinden yan
+  yana düşer.
+* Benzerlik grafında yaklaşık 1,17 milyon kenar vardır. Hepsini çizmek tek bir siyah
   leke verir; en güçlü 6.000 kenar çizilir ve alt başlıkta bu yazılır.
 * Bağlantısız küçük parçalar ana kümenin altına dizilir. Aksi hâlde
   `spring_layout` onları köşelere iter ve ana küme resmin ortasında küçücük
@@ -258,7 +276,7 @@ ortada, birinci halkada doğrudan komşular, ikinci halkada ilişkili düğümle
 ## 5. Komut satırı menüsü
 
 `python uygulama.py` ile açılır; veri dosyası yüklenir ve dört graf kurulur
-(4.590 kişide 2 saniye). Menü kodları ödevdeki sorgu numaralarıyla aynıdır
+(4.496 kişide yaklaşık 3 saniye). Menü kodları ödevdeki sorgu numaralarıyla aynıdır
 (`1a`, `1b`, `1c`, `2`–`10`), ayrıca performans (`p`), genel çizim (`g`),
 çevre çizimi (`c`) ve özet (`o`) seçenekleri vardır.
 
@@ -297,7 +315,7 @@ Her üniversite için kaç alan [5]: 3
 Orta Doğu Teknik Üniversitesi
   1. Deep Learning - 14 akademisyen
   2. Information Retrieval - 14 akademisyen
-  3. Optimization - 14 akademisyen
+  3. Computer Vision - 13 akademisyen
 
 Seçiminiz: 10
 İlgi alanlarınız (virgülle ayırın, ör. ML, robotik): derin öğrenme, NLP, astroloji
@@ -309,7 +327,7 @@ Seçiminiz: 10
 Kaç öneri [10]: 3
 Aranan alanlar: Deep Learning, Natural Language Processing
 Önerilen danışmanlar:
-    1. Deniz Zeyrek (Orta Doğu Teknik Üniversitesi)  skor=0.50  eşleşen: Natural Language Processing
+    1. Ferda Nur Alpaslan (Orta Doğu Teknik Üniversitesi)  skor=0.67  eşleşen: Deep Learning, Natural Language Processing
     2. Melik Dölen (Orta Doğu Teknik Üniversitesi)  skor=0.50  eşleşen: Deep Learning
     3. Ahmet Buğra Koku (Orta Doğu Teknik Üniversitesi)  skor=0.33  eşleşen: Deep Learning
 
@@ -332,7 +350,7 @@ Görüşmek üzere.
 
 ## 6. Test ve doğrulama
 
-3. kişinin dosyaları için 276 otomatik test vardır (projenin tamamında 432;
+3. kişinin dosyaları için 276 otomatik test vardır (projenin tamamında 457;
 hepsi geçiyor). Test yaklaşımı:
 
 * **Kaba kuvvetle çapraz kontrol:** sorgu 6–10, rastgele üretilmiş 5 veri
@@ -364,11 +382,16 @@ Bu maddeler 1. kişinin veri toplama bölümünde de anlatılmalıdır; burada
 * `birim` alanındaki bölüm adı ("Bilgisayar Mühendisliği") yapılandırma
   dosyasından gelir. OpenAlex, kurumdaki bilgisayar bilimleri konulu bütün
   yazarları döndürdüğü için aralarında başka bölümlerden kişiler de vardır
-  (ör. Boğaziçi'nde "Seismology and Earthquake Studies"). Bu, sorgu 6 ve
-  7'nin sonuçlarını etkiler.
-* 90 ad birden fazla üniversitede geçer (çoğu aynı kişinin iki kurumda
-  listelenmesi). Sorgu 8 bu çiftleri atlar; menü bu adlarda üniversite sorar.
-* Çok sayıda akademisyenin tek bir alanı vardır (4.590 kişiden 2.421'i).
+  (ör. "Seismology and Earthquake Studies" konusunda yayın yapanlar; bu
+  konu temizlemede Signal Processing'e eşlenir). Ayrıca her üniversiteden en
+  fazla 100 yazar alınmıştır (`--limit 100`); bu sayı bölümün gerçek kadro
+  büyüklüğü değildir. Bu, sorgu 6 ve 7'nin sonuçlarını etkiler.
+* OpenAlex aynı yazarı bağlı olduğu her kurumda listeler. Temizleme adımı,
+  ad ve alanları birebir aynı olan kayıtları tek kayda indirir (alfabetik
+  ilk üniversite tutulur). Alanları farklı olan 18 ad farklı kişiler
+  olabileceği için ayrı bırakılmıştır. Sorgu 8 aynı adlı çiftleri atlar;
+  menü bu adlarda üniversite sorar.
+* Çok sayıda akademisyenin tek bir alanı vardır (4.496 kişiden 2.587'si).
   Bu yüzden birçok çiftin Jaccard değeri tam 1,0 çıkar; sorgu 8 ve
   danışman önerisi eşitlikte ortak alan sayısını öne alır.
 

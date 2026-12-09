@@ -95,6 +95,25 @@ def test_baglantili_bilesenler(ag):
     assert sum(len(b) for b in ozet.bilesenler) == len(ag.akademisyenler)
 
 
+def test_bilesenler_jaccard_esigi_zayif_kenarlari_yok_sayar():
+    # A-B Jaccard 1/3 (zayıf), B-C Jaccard 1.0 (güçlü)
+    kisiler = [
+        Akademisyen("Ali Bir", "", "U - B", ["X", "Y"]),
+        Akademisyen("Can Iki", "", "U - B", ["Y", "Z"]),
+        Akademisyen("Ece Uc", "", "U - B", ["Y", "Z"]),
+    ]
+    ag = AkademikAg(kisiler)
+    assert s.baglantili_bilesenler(ag).sayi == 1
+    ozet = s.baglantili_bilesenler(ag, 0.5)
+    assert ozet.sayi == 2 and ozet.en_buyuk == 2 and ozet.yalniz_sayisi == 1
+
+
+@pytest.mark.parametrize("esik", [-0.1, 1.5])
+def test_bilesenler_gecersiz_esik(ag, esik):
+    with pytest.raises(AgHatasi):
+        s.baglantili_bilesenler(ag, esik)
+
+
 def test_bilesenler_bos_ag():
     ozet = s.baglantili_bilesenler(AkademikAg([]))
     assert ozet.sayi == 0 and ozet.en_buyuk == 0

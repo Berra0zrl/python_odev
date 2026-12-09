@@ -220,3 +220,68 @@ def test_temizle_ciktisi_sirali() -> None:
     ]
     sonuc, _ = temizle(kayitlar)
     assert [k["birim"][0] for k in sonuc] == ["A", "Z"]
+
+
+# ---------------------------------------------------------------------------
+# Gerçek OpenAlex verisinde görülen bozuk adlar ve konular
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "girdi, beklenen",
+    [
+        ("Abdullah AKGÜN", "Abdullah Akgün"),  # yalnızca soyadı büyük
+        ("Burhan BARAKLI", "Burhan Baraklı"),
+        ("Ali Değırmencı", "Ali Değirmenci"),  # yanlış küçültülmüş I -> ı
+        ("Burak Benlıgıray", "Burak Benligiray"),
+        ("Behçet Uğur Töreyın", "Behçet Uğur Töreyin"),
+        ("Esra KARADENIZ", "Esra Karadeniz"),
+        ("Ayhan Küçükmanіşa", "Ayhan Küçükmanişa"),  # Kiril і
+        ("Asιm Evren Yantaç", "Asım Evren Yantaç"),  # Yunanca iota
+        ("Selma Sülog̃lu", "Selma Süloğlu"),  # g + birleşik tilde
+        ("Chang‐Woo Park", "Chang-Woo Park"),
+        # Ünlü uyumuna uyan ya da birleşik soyadlar bozulmamalı
+        ("Ahmet Eryılmaz", "Ahmet Eryılmaz"),
+        ("Ece Özışık", "Ece Özışık"),
+        ("Mustafa Ersan ÇİNKILIÇ", "Mustafa Ersan Çinkılıç"),
+        ("Ayşe Günaydın", "Ayşe Günaydın"),
+        ("Ouml", ""),  # tek kelime: bozuk kayıt
+    ],
+)
+def test_ad_normalize_bozuk_openalex_adlari(girdi: str, beklenen: str) -> None:
+    assert ad_normalize(girdi) == beklenen
+
+
+@pytest.mark.parametrize(
+    "girdi, beklenen",
+    [
+        ("Topic Modeling", "Natural Language Processing"),
+        ("Cryptography and Residue Arithmetic", "Cryptography"),
+        ("AI in cancer detection", "Health Informatics"),
+        ("Error Correcting Code Techniques", "Information Theory"),
+        ("Computer Science and Engineering", ""),  # ayırt edici değil
+    ],
+)
+def test_alan_normalize_openalex_konulari(girdi: str, beklenen: str) -> None:
+    assert alan_normalize(girdi) == beklenen
+
+
+def test_temizle_ad_yazimlarini_cogunluga_cevirir() -> None:
+    kayitlar = [
+        _kayit("Ali Şahin", BIRIM, ["ML"]),
+        _kayit("Veli Şahin", BIRIM, ["NLP"]),
+        _kayit("Can Şahın", BIRIM, ["Robotics"]),
+    ]
+    sonuc, rapor = temizle(kayitlar)
+    assert sorted(k["ad"] for k in sonuc) == ["Ali Şahin", "Can Şahin", "Veli Şahin"]
+    assert rapor.ad_duzeltilen == 1
+
+
+def test_temizle_coklu_kurum_ayni_profili_birlestirir() -> None:
+    """OpenAlex aynı yazarı iki kurumda da listeler: ad ve alanlar birebir aynı."""
+    kayitlar = [
+        _kayit("Ayşe Demir", "B Üniversitesi - Bilgisayar Mühendisliği", ["ML", "NLP"]),
+        _kayit("Ayşe Demir", "A Üniversitesi - Bilgisayar Mühendisliği", ["NLP", "ML"]),
+    ]
+    sonuc, rapor = temizle(kayitlar)
+    assert len(sonuc) == 1
+    assert sonuc[0]["birim"].startswith("A ")  # alfabetik ilk birim tutulur
+    assert rapor.birlestirilen == 1

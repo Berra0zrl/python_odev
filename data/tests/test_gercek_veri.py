@@ -41,7 +41,8 @@ def test_universite_sorgulari_anlamli(gercek_ag):
     ag = gercek_ag
     assert ileri.benzer_universiteler(ag, 5)
     assert all(o.a.universite != o.b.universite for o in ileri.isbirligi_onerileri(ag, 20))
-    nadir = ileri.nadir_alanlar(ag)
+    # Temiz veride her alan en az 3 üniversitede var; menüdeki varsayılan eşik 10.
+    nadir = ileri.nadir_alanlar(ag, 10)
     assert 0 < len(nadir) < len(ag.alanlar)
     assert sorgular.baglantili_bilesenler(ag).en_buyuk > len(ag.akademisyenler) // 2
 

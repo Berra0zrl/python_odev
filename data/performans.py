@@ -9,6 +9,11 @@
 İki yöntem de aynı sonucu üretir: {(i, j): jaccard}, yalnızca ortak alanı olan
 çiftler için. Süreler `time` modülüyle (`time.perf_counter`) ölçülür.
 
+(a) ve (b) bu dosyada, karşılaştırma için yalın biçimde yazılmıştır. Projenin
+asıl kullandığı kod graf katmanındaki `AkademikAg._benzerlik_grafi`'dir (ters
+indeks yöntemi + `Graf` nesnesine kenar ekleme); o da (c) olarak aynı örneklemde
+ölçülür ve kurduğu kenar sayısının (a)/(b) ile aynı olduğu doğrulanır.
+
 Kullanım:
     python performans.py                       # gerçek veri varsa onu, yoksa sentetik veriyi kullanır
     python performans.py --sentetik --boyutlar 100 500 1000 2000 --tekrar 3
@@ -32,7 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
-from graf.akademik_ag import jaccard
+from graf.akademik_ag import AkademikAg, jaccard
 from models import Akademisyen
 
 KOK = Path(__file__).resolve().parent
@@ -133,6 +138,10 @@ class OlcumSatiri:
     karsilastirma_tum: int  # (a)'nın incelediği çift sayısı
     karsilastirma_indeks: int  # (b)'nin incelediği çift sayısı
     benzer_cift: int  # en az bir ortak alanı olan çift (= benzerlik grafının kenarı)
+    # (c) Projede gerçekten kullanılan kod: AkademikAg'ın benzerlik grafını
+    # kurması (ters indeks + Graf nesnesine kenar ekleme). (a) ve (b) yalnızca
+    # Jaccard sözlüğü üretir; (c) ayrıca Graf'ı da kurduğu için biraz daha yavaştır.
+    akademik_ag_sn: float | None = None
 
     @property
     def hizlanma(self) -> float:
@@ -174,8 +183,13 @@ def olcum_yap(
         sure_b, sonuc_b = sure_olc(benzerlik_ters_indeks, kumeler, tekrar)
         if sonuc_a != sonuc_b:
             raise AssertionError(f"n={n}: iki yöntem farklı sonuç verdi!")
+        # (c) graf katmanının kendi kurulumu; yalnızca benzerlik grafı yeniden kurulur.
+        ag = AkademikAg(orneklem)
+        sure_c, graf_c = sure_olc(AkademikAg._benzerlik_grafi, ag, tekrar)
+        if len(ag.akademisyenler) == n and graf_c.kenar_sayisi != len(sonuc_a):
+            raise AssertionError(f"n={n}: AkademikAg farklı sayıda kenar kurdu!")
         tum, indeksli = karsilastirma_sayilari(kumeler)
-        satirlar.append(OlcumSatiri(n, sure_a, sure_b, tum, indeksli, len(sonuc_a)))
+        satirlar.append(OlcumSatiri(n, sure_a, sure_b, tum, indeksli, len(sonuc_a), sure_c))
     return satirlar
 
 
@@ -231,6 +245,7 @@ def tablo_markdown(satirlar: Sequence[OlcumSatiri], veri_aciklamasi: str = "") -
         "(b) incelenen çift",
         "Hiç bakılmayan çift",
         "Benzer çift (kenar)",
+        "(c) AkademikAg grafı",
     )
     satir_metinleri = [
         (
@@ -242,6 +257,7 @@ def tablo_markdown(satirlar: Sequence[OlcumSatiri], veri_aciklamasi: str = "") -
             f"{s.karsilastirma_indeks:,}",
             f"%{s.elenen_oran * 100:.1f}",
             f"{s.benzer_cift:,}",
+            _sure_metni(s.akademik_ag_sn) if s.akademik_ag_sn is not None else "-",
         )
         for s in satirlar
     ]
@@ -259,12 +275,13 @@ def csv_yaz(satirlar: Sequence[OlcumSatiri], yol: Path) -> Path:
         yazici = csv.writer(f)
         yazici.writerow(
             ["n", "tum_ciftler_sn", "ters_indeks_sn", "hizlanma",
-             "karsilastirma_tum", "karsilastirma_indeks", "benzer_cift"]
+             "karsilastirma_tum", "karsilastirma_indeks", "benzer_cift", "akademik_ag_sn"]
         )
         for s in satirlar:
             yazici.writerow(
                 [s.n, f"{s.tum_ciftler_sn:.6f}", f"{s.ters_indeks_sn:.6f}", f"{s.hizlanma:.2f}",
-                 s.karsilastirma_tum, s.karsilastirma_indeks, s.benzer_cift]
+                 s.karsilastirma_tum, s.karsilastirma_indeks, s.benzer_cift,
+                 "" if s.akademik_ag_sn is None else f"{s.akademik_ag_sn:.6f}"]
             )
     return yol
 
@@ -272,6 +289,7 @@ def csv_yaz(satirlar: Sequence[OlcumSatiri], yol: Path) -> Path:
 # Grafik renkleri: doğrulanmış kategorik paletin ilk iki rengi + metin/ızgara tonları.
 _RENK_A = "#257de0"  # (a) tüm çiftler - mavi
 _RENK_B = "#f47230"  # (b) ters indeks - turuncu
+_RENK_C = "#2a9d55"  # (c) AkademikAg - yeşil
 _METIN = "#191919"
 _IKINCIL = "#666666"
 _IZGARA = "#e6e6e6"
@@ -296,13 +314,18 @@ def grafik_ciz(satirlar: Sequence[OlcumSatiri], yol: Path, baslik: str = "") -> 
     paneller = (
         (sol, "Benzerlik hesabı süresi", "Süre (saniye)",
          [s.tum_ciftler_sn for s in satirlar], [s.ters_indeks_sn for s in satirlar],
-         lambda v, _: f"{v:g}"),
+         lambda v, _: f"{v:g}",
+         [s.akademik_ag_sn for s in satirlar] if all(s.akademik_ag_sn is not None for s in satirlar) else None),
         (sag, "İncelenen akademisyen çifti", "Çift sayısı",
          [s.karsilastirma_tum for s in satirlar], [s.karsilastirma_indeks for s in satirlar],
-         lambda v, _: f"{v / 1e6:g} M" if v >= 1e6 else f"{v:,.0f}"),
+         lambda v, _: f"{v / 1e6:g} M" if v >= 1e6 else f"{v:,.0f}",
+         None),
     )
-    for eksen, ad, y_etiketi, a, b, bicim in paneller:
-        for degerler, renk, etiket in ((a, _RENK_A, "(a) Tüm çiftler"), (b, _RENK_B, "(b) Ters indeks")):
+    for eksen, ad, y_etiketi, a, b, bicim, c in paneller:
+        cizgiler = [(a, _RENK_A, "(a) Tüm çiftler"), (b, _RENK_B, "(b) Ters indeks")]
+        if c is not None:
+            cizgiler.append((c, _RENK_C, "(c) AkademikAg"))
+        for degerler, renk, etiket in cizgiler:
             eksen.plot(n, degerler, color=renk, linewidth=2, marker="o", markersize=6,
                        markeredgecolor="white", markeredgewidth=1.5, label=etiket, zorder=3)
             # Doğrudan etiket: çizginin ucunda, rengi taşıyan işaret yanında koyu metin.

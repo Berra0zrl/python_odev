@@ -245,9 +245,14 @@ Ayşe Demir,Prof. Dr.,Orta Doğu Teknik Üniversitesi - Bilgisayar Mühendisliğ
 | `Siber Güvenlik`, `security` | `Cybersecurity` |
 | `Advanced Vision and Imaging` (OpenAlex konusu) | `Computer Vision` |
 
-İki katmanlı eşleşme: önce tam sözlük (`_ALAN_VARYANTLARI`), sonra anahtar
-kelime kuralları (`_KELIME_KURALLARI`, çoğul eklerine toleranslı). Hiçbiri
-uymazsa alan **silinmez**, temizlenmiş haliyle korunur.
+Üç katmanlı eşleşme: önce tam sözlük (`_ALAN_VARYANTLARI` ve gerçek veride
+görülen OpenAlex konuları için `_OPENALEX_KONU_ESLEME`), sonra anahtar
+kelime kuralları (`_KELIME_KURALLARI`; kalıp kök olarak yazılır ve
+"-s, -y, -ing, -ic" gibi ekleri kabul eder: "cryptograph" → "Cryptography",
+"topic model" → "Topic Modeling"). Hiçbiri uymazsa alan **silinmez**,
+temizlenmiş haliyle korunur. Hiçbir alanı ayırt etmeyen genel OpenAlex
+konuları ("Computer Science and Engineering" gibi, `_GENEL_KONULAR`) alan
+sayılmaz. Gerçek veride sonuç: 4.496 akademisyen, 45 alan.
 
 ### 5.2 Okuma raporu örneği
 
@@ -286,15 +291,29 @@ Hatalar (3):
   bilgisayar bilimleri alanında konusu olan yazarlar gelir. Bu, "en çok
   yayın yapan 200 akademisyen" tuzağını önler.
 * **Konu adları:** OpenAlex'in konu taksonomisi çok spesifiktir
-  ("Advanced Vision and Imaging" gibi). `cleaner.py` bu etiketleri anahtar
-  kelime kurallarıyla "Computer Vision" gibi standart alanlara indirger;
-  eşleşmeyenler olduğu gibi korunur (veri kaybı olmaz).
+  ("Advanced Vision and Imaging" gibi). `cleaner.py` bu etiketleri sözlük ve
+  anahtar kelime kurallarıyla "Computer Vision" gibi standart alanlara
+  indirger; eşleşmeyenler olduğu gibi korunur (veri kaybı olmaz).
+* **Kapsam:** OpenAlex, kurumda bilgisayar bilimi konulu yayını olan bütün
+  yazarları döndürür; bunlar yalnızca Bilgisayar Mühendisliği kadrosu
+  değildir (başka bölümlerden hocalar ve öğrenciler de olabilir). Her
+  üniversiteden en fazla 100 yazar alınmıştır (`--limit 100`).
+* **Ad düzeltme:** OpenAlex'ten bozuk gelen adlar temizlenir: Kiril/Yunan
+  harfleri ("Emіn" → "Emin"), birleşik işaretler ("Sülog̃lu" → "Süloğlu"),
+  yalnızca soyadı büyük yazılmış adlar ("Abdullah AKGÜN" → "Abdullah Akgün"),
+  büyük harften yanlış küçültülmüş ı'lar (ünlü uyumuna göre: "Değırmencı" →
+  "Değirmenci") ve veri setinde ı/i farkıyla birden çok yazılmış kelimeler
+  (çoğunluk yazımı seçilir). Tek kelimelik adlar (ör. HTML kalıntısı "Ouml")
+  elenir.
 * **CSV ve Excel:** CSV `,` ayraçlı ve `utf-8-sig` kodlamalı yazılır; Excel'de
   doğrudan açılır, Türkçe karakterler bozulmaz. Alanlar `;` ile ayrıldığı
   için `pandas.read_csv` ile okurken varsayılan ayarlar yeterlidir.
 * **Tekilleştirme:** önce `(ad, birim)` tam eşleşmesi, sonra aynı üniversite
   ve soyadı içinde baş harf toleranslı bulanık eşleşme (ör.
-  "A. Aydın Alatan" ≡ "Aydın Alatan"). Farklı üniversiteler asla birleşmez.
+  "A. Aydın Alatan" ≡ "Aydın Alatan"). Farklı üniversitelerdeki kayıtlar
+  yalnızca ad **ve** alan kümesi birebir aynıysa birleşir: OpenAlex aynı
+  yazar profilini bağlı olduğu her kurumda listeler. Bu durumda alfabetik
+  ilk üniversite tutulur. Alanları farklı olan aynı adlı kişiler ayrı kalır.
 
 ---
 
@@ -360,7 +379,7 @@ Menü kodları ödevdeki sorgu numaralarıyla aynıdır:
 | `6` | Üniversitelerin en güçlü 5 alanı | `universitenin_guclu_alanlari` |
 | `7` | Alan profili birbirine benzeyen üniversite çiftleri | `benzer_universiteler` |
 | `8` | Farklı üniversitelerden en benzer akademisyen çiftleri | `isbirligi_onerileri` |
-| `9` | Yalnızca 1–2 üniversitede çalışılan alanlar | `nadir_alanlar` |
+| `9` | Az sayıda üniversitede çalışılan alanlar (eşik sorulur, varsayılan 10) | `nadir_alanlar` |
 | `10` | Danışman önerisi (isteğe bağlı üniversite filtresi) | `danisman_onerisi` |
 | `p` | Performans karşılaştırması (yüklü veri ya da sentetik veri) | `performans.olcum_yap` |
 | `g` | Dört graftan birinin genel çizimi | `gorsellestirme.genel_ag` |
@@ -392,8 +411,9 @@ Hatalı girdide program çökmez:
 | 10 — Danışman önerisi | İlgi alanları alanlara çevrilir; ters indeksle (alanın komşuları) adaylar bulunur, Jaccard skoruyla sıralanır | O(Σ d + c log k) |
 
 Sorgu 8, adı aynı olan iki kişiyi eşleştirmez: OpenAlex aynı akademisyeni
-birden çok kurumda listeleyebildiği için (gerçek veride 90 ad tekrar ediyor)
-bu çift büyük olasılıkla aynı kişidir.
+birden çok kurumda listeleyebildiği için bu çift büyük olasılıkla aynı
+kişidir. (Ad ve alanları birebir aynı olanlar temizlemede birleştirilir;
+gerçek veride alanları farklı 18 ad hâlâ tekrar ediyor.)
 
 ### 8.4 Performans (`performans.py`)
 
@@ -408,11 +428,13 @@ Benzerlik iki yöntemle hesaplanır: (a) bütün çiftler karşılaştırılır,
 olan çiftlere bakılır. Süreler `time.perf_counter` ile ölçülür. Her ölçüm 3
 kez yapılıp en kısası alınır; ölçüm sırasında çöp toplayıcı kapatılır. İki
 yöntemin sonucu her boyutta karşılaştırılır; farklıysa program hata verir.
+Ayrıca (c) projenin asıl kullandığı `AkademikAg._benzerlik_grafi` aynı
+örneklemde ölçülür ve kurduğu kenar sayısı (a)/(b) ile karşılaştırılır.
 Çıktılar: `ciktilar/performans.md` (rapor tablosu), `performans.csv`,
 `performans.png`.
 
-Gerçek veride (4.590 akademisyen, 47 üniversite) ters indeks **yaklaşık 4 kat**
-hızlıdır: çiftlerin %90'ının hiç ortak alanı yoktur ve (b) bunlara hiç bakmaz.
+Gerçek veride (4.496 akademisyen, 47 üniversite) ters indeks **yaklaşık 3,7 kat**
+hızlıdır: çiftlerin %88'inin hiç ortak alanı yoktur ve (b) bunlara hiç bakmaz.
 
 ### 8.5 Görselleştirme (`gorsellestirme.py`)
 
@@ -441,7 +463,7 @@ gz.ciz(gz.universite_cevresi(ag, "Bilkent Üniversitesi"))  # güçlü alanlar +
 python -m pytest -q
 ```
 
-Bu bölümün dosyaları için 276 test vardır (projenin tamamında 432):
+Bu bölümün dosyaları için 276 test vardır (projenin tamamında 457):
 
 * Sorgu 6–10, rastgele üretilmiş 5 veri setinde **kaba kuvvetle**
   (bütün çiftler, döngüyle) hesaplanan sonuçlarla karşılaştırılır.

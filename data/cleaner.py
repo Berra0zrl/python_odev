@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
@@ -516,6 +517,12 @@ _ALAN_VARYANTLARI: dict[str, tuple[str, ...]] = {
         "gamification",
         "oyunlaştırma",
     ),
+    "Information Theory": (
+        "information theory",
+        "bilgi teorisi",
+        "coding theory",
+        "kodlama teorisi",
+    ),
 }
 
 #: Türkçe karakterleri ASCII'ye indirger (sözlük anahtarları için).
@@ -550,6 +557,112 @@ for _kanonik, _varyantlar in _ALAN_VARYANTLARI.items():
             )
             continue
         ALAN_ESLEME[_anahtar] = _kanonik
+
+#: OpenAlex "topic" adları -> kanonik alan. Anahtar kelime kuralları bu uzun
+#: konu adlarının çoğunu yakalayamıyordu (ör. "AI in cancer detection",
+#: "Advanced Algebra and Logic"); gerçek veride görülen konular burada tek tek
+#: eşlenir. Tam eşleşme sözlüğüne eklendiği için kurallardan önce uygulanır.
+_OPENALEX_KONU_ESLEME: dict[str, str] = {
+    "Topic Modeling": "Natural Language Processing",
+    "AI in cancer detection": "Health Informatics",
+    "Teaching and Learning Programming": "Educational Technology",
+    "Emotion and Mood Recognition": "Pattern Recognition",
+    "Advanced Algebra and Logic": "Theory of Computation",
+    "Ethics and Social Impacts of AI": "Artificial Intelligence",
+    "Online Learning and Analytics": "Educational Technology",
+    "Face and Expression Recognition": "Computer Vision",
+    "Cryptography and Residue Arithmetic": "Cryptography",
+    "Face recognition and analysis": "Computer Vision",
+    "Advanced Data Compression Techniques": "Signal Processing",
+    "Text and Document Classification Technologies": "Natural Language Processing",
+    "Advanced Graph Theory Research": "Theory of Computation",
+    "Innovative Human-Technology Interaction": "Human-Computer Interaction",
+    "Handwritten Text Recognition Techniques": "Pattern Recognition",
+    "Seismology and Earthquake Studies": "Signal Processing",
+    "Advanced Steganography and Watermarking Techniques": "Information Security",
+    "3D Shape Modeling and Analysis": "Computer Graphics",
+    "Context-Aware Activity Recognition Systems": "Pattern Recognition",
+    "Error Correcting Code Techniques": "Information Theory",
+    "Intelligent Tutoring Systems and Adaptive Learning": "Educational Technology",
+    "Graph Labeling and Dimension Problems": "Theory of Computation",
+    "Digital Filter Design and Implementation": "Signal Processing",
+    "Multi-Agent Systems and Negotiation": "Artificial Intelligence",
+    "Spam and Phishing Detection": "Cybersecurity",
+    "Domain Adaptation and Few-Shot Learning": "Machine Learning",
+    "Optical measurement and interference techniques": "Signal Processing",
+    "Artificial Immune Systems Applications": "Optimization",
+    "Interactive and Immersive Displays": "Virtual Reality",
+    "Hand Gesture Recognition Systems": "Computer Vision",
+    "Image and Video Quality Assessment": "Image Processing",
+    "Digital Media Forensic Detection": "Information Security",
+    "Sparse and Compressive Sensing Techniques": "Signal Processing",
+    "Brain Tumor Detection and Classification": "Health Informatics",
+    "Logic, Reasoning, and Knowledge": "Artificial Intelligence",
+    "Data Visualization and Analytics": "Data Science",
+    "Logic, programming, and type systems": "Formal Methods",
+    "Advanced Text Analysis Techniques": "Natural Language Processing",
+    "Time Series Analysis and Forecasting": "Data Science",
+    "Imbalanced Data Classification Techniques": "Machine Learning",
+    "Internet Traffic Analysis and Secure E-voting": "Computer Networks",
+    "Automated Road and Building Extraction": "Remote Sensing",
+    "Semigroups And Automata Theory": "Theory of Computation",
+    "Anomaly Detection Techniques and Applications": "Data Mining",
+    "Research Data Management Practices": "Database Systems",
+    "Topological and Geometric Data Analysis": "Data Science",
+    "Digital Imaging for Blood Diseases": "Health Informatics",
+    "Access Control and Trust": "Information Security",
+    "Polynomial and algebraic computation": "Theory of Computation",
+    "Library Science and Information Systems": "Information Retrieval",
+    "RFID technology advancements": "Internet of Things",
+    "Multimedia Learning Systems": "Educational Technology",
+    "Video Analysis and Summarization": "Computer Vision",
+    "Vehicle License Plate Recognition": "Computer Vision",
+    "Caching and Content Delivery": "Distributed Systems",
+    "Cognitive Science and Mapping": "Artificial Intelligence",
+    "Mathematical Control Systems and Analysis": "Modeling and Simulation",
+    "Advanced Data Storage Technologies": "Computer Architecture",
+    "Law, AI, and Intellectual Property": "Artificial Intelligence",
+    "Energy Efficiency in Computing": "Computer Architecture",
+    "Data Quality and Management": "Database Systems",
+    "Data Stream Mining Techniques": "Data Mining",
+    "Computational Geometry and Mesh Generation": "Computer Graphics",
+    "Infrared Target Detection Methodologies": "Image Processing",
+    "Edcuational Technology Systems": "Educational Technology",
+    "ICT in Developing Communities": "Human-Computer Interaction",
+    "Blind Source Separation Techniques": "Signal Processing",
+    "Cybersecurity and Information Systems": "Cybersecurity",
+    "Computational Physics and Python Applications": "Modeling and Simulation",
+    "QR Code Applications and Technologies": "Image Processing",
+    "Authorship Attribution and Profiling": "Natural Language Processing",
+    "COVID-19 Digital Contact Tracing": "Health Informatics",
+    "Spreadsheets and End-User Computing": "Software Engineering",
+    "Image and Video Stabilization": "Computer Vision",
+    "Expert finding and Q&A systems": "Information Retrieval",
+}
+for _konu, _kanonik in _OPENALEX_KONU_ESLEME.items():
+    ALAN_ESLEME[_sade(_konu)] = _kanonik
+
+#: Hiçbir alanı ayırt etmeyen genel OpenAlex konuları: alan sayılmaz, atılır.
+#: (Yalnızca bunlardan birine sahip kayıt "çalışma alanı yok" diye elenir.)
+_GENEL_KONULAR: frozenset[str] = frozenset(
+    _sade(konu)
+    for konu in (
+        "Computer Science and Engineering",
+        "Engineering and Information Technology",
+        "Technology and Data Analysis",
+        "Advanced Technologies and Applied Computing",
+        "Mathematics, Computing, and Information Processing",
+        "Advanced Computational Techniques and Applications",
+        "History of Computing Technologies",
+        "Energy and Environmental Systems",
+    )
+)
+
+#: Anahtar kelime kurallarında kalıptan sonra gelebilecek İngilizce ekler.
+#: Kalıplar kök olarak yazılmıştır ("cryptograph", "topic model"); eskiden
+#: yalnızca "s/es" kabul edildiği için "Cryptography", "Topic Modeling" gibi
+#: yaygın konular hiçbir kurala uymuyordu.
+_KELIME_EKI = r"(?:s|es|y|ies|ing|ings|ed|ic|ics|al)?"
 
 #: Tam eşleşme olmadığında kullanılan anahtar kelime kuralları.
 #: SIRA ÖNEMLİDİR: en spesifik kural önce gelir.
@@ -757,6 +870,7 @@ class TemizlikRaporu:
     girdi: int = 0
     gecersiz: int = 0
     birlestirilen: int = 0
+    ad_duzeltilen: int = 0
     cikti: int = 0
     alan_cesidi: int = 0
     hatalar: list[str] = field(default_factory=list)
@@ -768,6 +882,7 @@ class TemizlikRaporu:
             f"Girdi kayıt      : {self.girdi}",
             f"Geçersiz (atlandı): {self.gecersiz}",
             f"Birleştirilen    : {self.birlestirilen}",
+            f"Yazımı birleşen ad: {self.ad_duzeltilen}",
             f"Çıktı kayıt      : {self.cikti}",
             f"Farklı alan      : {self.alan_cesidi}",
         ]
@@ -799,7 +914,7 @@ def alan_normalize(alan: Any) -> str:
         return ""
 
     sade = _sade(metin)
-    if not sade:
+    if not sade or sade in _GENEL_KONULAR:
         return ""
 
     kanonik = ALAN_ESLEME.get(sade)
@@ -807,8 +922,9 @@ def alan_normalize(alan: Any) -> str:
         return kanonik
 
     for kalip, hedef in _KELIME_KURALLARI:
-        # Çoğul eklerine tolerans: "neural network" -> "neural networks"
-        desen = rf"(?<!\w){re.escape(kalip)}(?:s|es)?(?!\w)"
+        # Ek toleransı: "neural network" -> "neural networks",
+        # "cryptograph" -> "cryptography", "topic model" -> "topic modeling"
+        desen = rf"(?<!\w){re.escape(kalip)}{_KELIME_EKI}(?!\w)"
         if re.search(desen, sade):
             return hedef
 
@@ -882,10 +998,119 @@ def ad_normalize(ad: Any) -> str:
     if rol:
         metin = metin[: rol.start()]
 
-    metin = temizle_metin(metin)
+    metin = temizle_metin(_karakterleri_duzelt(metin))
     if metin.isupper():  # TAMAMI BÜYÜK yazılmış adları düzelt
         metin = baslik_bicimi(metin)
-    return metin.strip(" -–—|,;:.")
+    metin = " ".join(_kelimeyi_duzelt(kelime) for kelime in metin.split())
+    metin = metin.strip(" -–—|,;:.")
+    # Tek kelimelik "ad" bir kişiyi tanımlamaz; OpenAlex'te bunlar bozuk
+    # kayıtlardır (ör. HTML varlığından kalan "Ouml"). Kayıt elenir.
+    if len(metin.split()) < 2:
+        return ""
+    return metin
+
+
+#: OpenAlex adlarında görülen, Latin harfine benzeyen yabancı karakterler.
+_KARAKTER_ESLEME = str.maketrans(
+    {
+        "і": "i",  # Kiril і
+        "І": "I",
+        "ι": "ı",  # Yunanca iota
+        "ί": "i",
+        "ḡ": "ğ",
+        "ǧ": "ğ",
+        "ĝ": "ğ",
+        "ċ": "c",
+        "î": "i",
+        "Í": "İ",
+        "í": "i",
+        "‐": "-",  # U+2010 tire
+        "‑": "-",
+    }
+)
+
+
+def _karakterleri_duzelt(metin: str) -> str:
+    """Bozuk Unicode karakterleri düzeltir: "Emіn" (Kiril і) -> "Emin".
+
+    "g" + birleşik tilde "ğ" olarak, diğer başıboş birleşik işaretler
+    (U+0307 üst nokta, U+0303 tilde) silinerek düzeltilir.
+    """
+    metin = unicodedata.normalize("NFC", metin)
+    metin = metin.replace("g̃", "ğ").replace("G̃", "Ğ")
+    metin = metin.translate(_KARAKTER_ESLEME)
+    metin = metin.replace("̇", "").replace("̃", "")
+    return unicodedata.normalize("NFC", metin)
+
+
+#: Birleşik soyadlarda öne gelen ve ünlü uyumunu bozan kökler
+#: ("Eryılmaz" = Er + yılmaz, "Özışık" = Öz + ışık). Uyum kontrolü bu kökten
+#: sonraki kısma uygulanır.
+_ON_KOKLER = ("Sert", "Demir", "Türk", "Yeşil", "Gül", "Gün", "Dik", "Cin", "Çin", "Erk", "Er", "Öz")
+_ON_UNLULER = set("eiöüEÖÜ")  # "İ" bilerek yok: "Işıl"/"İşıl" belirsiz
+_UNLULER = set("aeıioöuüAEIİOÖUÜ")
+
+
+def _kelimeyi_duzelt(kelime: str) -> str:
+    """Tek bir ad kelimesinin büyük harf ve ı/i hatalarını düzeltir.
+
+    * "AKGÜN" -> "Akgün" (yalnızca soyadı büyük yazılmış adlar)
+    * "Değırmencı" -> "Değirmenci": OpenAlex bazı adları büyük harften
+      yanlış küçültmüş (I -> ı). Türkçede "e, i, ö, ü"den hemen sonraki hecede
+      "ı" gelmez (ünlü uyumu); böyle bir "ı" "i"ye çevrilir.
+    """
+    if "-" in kelime:
+        return "-".join(_kelimeyi_duzelt(parca) for parca in kelime.split("-"))
+    if len(kelime) > 1 and kelime.isupper() and "." not in kelime:
+        kelime = kelime[0] + kelime[1:].replace("I", "ı").replace("İ", "i").lower()
+    if "ı" not in kelime:
+        return kelime
+
+    on = next((k for k in _ON_KOKLER if kelime.startswith(k) and len(kelime) > len(k) + 2), "")
+    harfler = list(kelime[len(on):])
+    for i, harf in enumerate(harfler):
+        if harf != "ı":
+            continue
+        onceki = next((h for h in reversed(harfler[:i]) if h in _UNLULER), "")
+        if onceki in _ON_UNLULER:
+            harfler[i] = "i"
+    return on + "".join(harfler)
+
+
+def _ad_yazimlarini_birlestir(kayitlar: list[dict[str, Any]]) -> int:
+    """Veri setinde ı/i farkıyla yazılmış aynı kelimeyi çoğunluk yazımına çevirir.
+
+    Örn. veri setinde 40 kez "Şahin", 3 kez "Şahın" geçiyorsa "Şahın" ->
+    "Şahin". Yalnızca ı/i farkı olan yazımlar karşılaştırılır; eşitlikte
+    kelimeye dokunulmaz. Değiştirilen kayıt sayısını döndürür.
+    """
+    def katla(kelime: str) -> str:
+        return kelime.replace("ı", "i").replace("I", "İ").casefold()
+
+    sayac: dict[str, dict[str, int]] = {}
+    for kayit in kayitlar:
+        for kelime in kayit["ad"].split():
+            yazimlar = sayac.setdefault(katla(kelime), {})
+            yazimlar[kelime] = yazimlar.get(kelime, 0) + 1
+
+    tercih: dict[str, str] = {}
+    for yazimlar in sayac.values():
+        if len(yazimlar) < 2:
+            continue
+        sirali = sorted(yazimlar.items(), key=lambda x: -x[1])
+        if sirali[0][1] == sirali[1][1]:
+            continue
+        for kelime in yazimlar:
+            if kelime != sirali[0][0]:
+                tercih[kelime] = sirali[0][0]
+
+    degisen = 0
+    for kayit in kayitlar:
+        yeni = " ".join(tercih.get(k, k) for k in kayit["ad"].split())
+        if yeni != kayit["ad"]:
+            kayit["ad"] = yeni
+            degisen += 1
+    return degisen
 
 
 def birim_normalize(birim: Any) -> str:
@@ -999,10 +1224,27 @@ def _birlestir(kayitlar: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for anahtar in silinecek:
         del gruplar[anahtar]
 
-    return sorted(
+    sirali = sorted(
         gruplar.values(),
         key=lambda kayit: (kayit["birim"].casefold(), kayit["ad"].casefold()),
     )
+
+    # 3) Çoklu kurum: OpenAlex bir yazarı bağlı olduğu her kurumun listesinde
+    #    verir. Ad VE alan kümesi birebir aynı olan kayıtlar aynı profildir;
+    #    yalnızca ilki (birime göre alfabetik) tutulur. Alanları farklı olan
+    #    aynı adlı kişiler farklı kişi olabileceği için ayrı kalır.
+    gorulen: set[tuple[str, frozenset[str]]] = set()
+    sonuc: list[dict[str, Any]] = []
+    for kayit in sirali:
+        profil = (
+            _sade(kayit["ad"]),
+            frozenset(a.casefold() for a in kayit["calisma_alanlari"]),
+        )
+        if profil in gorulen:
+            continue
+        gorulen.add(profil)
+        sonuc.append(kayit)
+    return sonuc
 
 
 # ---------------------------------------------------------------------------
@@ -1059,6 +1301,7 @@ def temizle(
             build_record(ad=ad, unvan=unvan, birim=birim, calisma_alanlari=alanlar)
         )
 
+    rapor.ad_duzeltilen = _ad_yazimlarini_birlestir(temiz_kayitlar)
     birlesik = _birlestir(temiz_kayitlar)
 
     rapor.birlestirilen = len(temiz_kayitlar) - len(birlesik)

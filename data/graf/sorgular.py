@@ -10,6 +10,7 @@ from __future__ import annotations
 import heapq
 from collections import deque
 from dataclasses import dataclass
+from typing import Iterable
 
 from graf.akademik_ag import AkademikAg
 from graf.hatalar import AgHatasi
@@ -138,9 +139,22 @@ class BilesenOzeti:
         return sum(1 for b in self.bilesenler if len(b) == 1)
 
 
-def baglantili_bilesenler(ag: AkademikAg) -> BilesenOzeti:
-    """Benzerlik grafındaki bağlantılı bileşenler. Döngüsel BFS: O(V + E)."""
+def baglantili_bilesenler(ag: AkademikAg, en_az_jaccard: float = 0.0) -> BilesenOzeti:
+    """Benzerlik grafındaki bağlantılı bileşenler. Döngüsel BFS: O(V + E).
+
+    Benzerlik grafında tek bir ortak alan kenar için yeterlidir; gerçek veride
+    "Deep Learning" gibi kalabalık alanlar herkesi birbirine bağladığından graf
+    neredeyse tek parçadır. `en_az_jaccard` verilirse yalnızca Jaccard'ı bu
+    değere eşit ya da büyük kenarlar sayılır ve gerçek alt topluluklar görünür.
+    """
+    if not 0.0 <= en_az_jaccard <= 1.0:
+        raise AgHatasi(f"Jaccard eşiği 0 ile 1 arasında olmalı (verilen: {en_az_jaccard!r}).")
     graf = ag.benzerlik
+    if en_az_jaccard > 0:
+        def komsular_al(dugum: Akademisyen) -> Iterable[Akademisyen]:
+            return (k for k, j in graf.komsu_agirliklari(dugum).items() if j >= en_az_jaccard)
+    else:
+        komsular_al = graf.komsular
     ziyaret: set[Akademisyen] = set()
     bilesenler = []
     for kaynak in ag.akademisyenler:
@@ -150,7 +164,7 @@ def baglantili_bilesenler(ag: AkademikAg) -> BilesenOzeti:
         bilesen = [kaynak]
         kuyruk = deque([kaynak])
         while kuyruk:
-            for komsu in graf.komsular(kuyruk.popleft()):
+            for komsu in komsular_al(kuyruk.popleft()):
                 if komsu not in ziyaret:
                     ziyaret.add(komsu)
                     bilesen.append(komsu)

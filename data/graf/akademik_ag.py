@@ -94,11 +94,13 @@ class AkademikAg:
                 ortak[cift] = ortak.get(cift, 0) + 1
 
         g = Graf("Akademisyen Benzerlik")
-        for a in kisiler:
-            g.dugum_ekle(a)  # hiç benzeri olmayanlar da bileşen sayılır
+        # Hiç benzeri olmayanlar da düğüm olarak eklenir (bileşen sayılırlar).
+        # Gerçek veride ~1 milyon kenar olduğu için toplu ekleme kullanılır.
         alan_sayisi = [len(self._alanlari[a]) for a in kisiler]
-        for (i, j), sayi in ortak.items():
-            g.kenar_ekle(kisiler[i], kisiler[j], jaccard(sayi, alan_sayisi[i], alan_sayisi[j]))
+        g.toplu_kenar_ekle(
+            kisiler,
+            ((i, j, jaccard(sayi, alan_sayisi[i], alan_sayisi[j])) for (i, j), sayi in ortak.items()),
+        )
         return g
 
     def _alan_grafi(self) -> Graf:

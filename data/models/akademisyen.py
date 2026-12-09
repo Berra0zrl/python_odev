@@ -127,5 +127,9 @@ class Akademisyen:
         return self._kimlik() == diger._kimlik()
 
     def __hash__(self) -> int:
-        self._kimlik()
-        return self.__dict__["_kimlik_onbellek"][1]
+        # Graflarda her kenar işleminde çağrılır; önbellek varken tek sözlük okuması.
+        onbellek = self.__dict__.get("_kimlik_onbellek")
+        if onbellek is None:
+            self._kimlik()
+            onbellek = self.__dict__["_kimlik_onbellek"]
+        return onbellek[1]

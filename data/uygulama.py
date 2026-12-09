@@ -150,7 +150,7 @@ class Uygulama:
             ("6", "Üniversitelerin en güçlü alanları", self.guclu_alanlar),
             ("7", "Alan profili birbirine benzeyen üniversiteler", self.benzer_universiteler),
             ("8", "Üniversiteler arası işbirliği önerileri", self.isbirligi),
-            ("9", "Nadir alanlar (yalnızca 1-2 üniversitede çalışılan)", self.nadir_alanlar),
+            ("9", "Nadir alanlar (az sayıda üniversitede çalışılan)", self.nadir_alanlar),
             ("10", "Danışman önerisi (ilgi alanlarına göre)", self.danisman),
             ("", "Analiz ve görselleştirme", None),
             ("p", "Performans: tüm çiftler vs ters indeks", self.performans),
@@ -449,7 +449,7 @@ class Uygulama:
         )
 
     def nadir_alanlar(self) -> None:
-        esik = self._sayi_sor("En fazla kaç üniversitede çalışılan alanlar", 2)
+        esik = self._sayi_sor("En fazla kaç üniversitede çalışılan alanlar", 10)
         sonuc = ileri.nadir_alanlar(self.ag, esik)
         self._liste_yaz(
             sonuc,
