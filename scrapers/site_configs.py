@@ -151,7 +151,9 @@ UNIVERSITY_SITES: list[UniversitySite] = [
     UniversitySite(
         "İzmir Yüksek Teknoloji Enstitüsü",
         "Izmir Institute of Technology",
-        "https://ceng.iyte.edu.tr",
+        "https://ceng.iyte.edu.tr/people/",
+        dogrulandi=True,
+        alan_kullan=False,
         notlar="Bilgisayar Mühendisliği.",
     ),
     UniversitySite(
