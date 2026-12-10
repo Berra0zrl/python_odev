@@ -436,6 +436,11 @@ Claude Opus 5.5 modeli) kullanılmıştır. Kullanım şekli:
   zekâ tarafından yazıldı; sayılar ve örnek çıktılar gerçek çalıştırmalardan
   alındı.
 
+**1. kişi (Berra) ve 2. kişi (Ömer):** Bu iki üye de yapay zekâdan
+yararlanmıştır. Kullanım; kod yazımında yardım alma, hata ayıklama, grafik
+(görselleştirme) kısımlarında destek ve araştırma ile sınırlıdır. Kodlar ve
+rapor metni üyelerin kendisine aittir; rapor kendi cümlelerimizle yazılmıştır.
+
 Ödev her üyenin kodun tamamını açıklayabilmesini istediği için, yapay
 zekânın yazdığı kodun bütün bölümleri öğrenci tarafından okunup
 açıklanabilir hâle getirilmelidir.
