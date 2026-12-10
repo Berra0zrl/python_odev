@@ -964,6 +964,11 @@ def unvan_normalize(unvan: Any) -> str:
         return ""
     sade = _sade(metin)
 
+    # İngilizce unvanlar (ör. ODTÜ): "prof" kontrolünden ÖNCE eşlenmelidir.
+    if re.search(r"(?<!\w)assoc(?:iate)?(?!\w)", sade):
+        return "Doç. Dr."
+    if re.search(r"(?<!\w)ass?t(?:\s|$)|(?<!\w)assistant(?!\w)", sade) and "prof" in sade:
+        return "Dr. Öğr. Üyesi"
     if "prof" in sade:
         return "Prof. Dr."
     if "yardimci docent" in sade or "ogretim uyesi" in sade or "dr ogr uyesi" in sade:

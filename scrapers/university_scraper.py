@@ -161,8 +161,15 @@ class UniversityScraper(BaseScraper):
         birim = birim_olustur(site.universite, site.birim)
         kayitlar: list[dict[str, Any]] = []
 
+        bolum_filtresi = (seciciler.get("bolum_icerir") or "").casefold()
+
         for kart in corba.select(seciciler["kart"]):
             iletisim_satirlarini_sil(kart)
+
+            # Fakülte düzeyinde tek sayfada birden çok bölümün kadrosu listelenebilir;
+            # kartın metni istenen bölüm adını içermiyorsa kişi atlanır.
+            if bolum_filtresi and bolum_filtresi not in kart.get_text(" ", strip=True).casefold():
+                continue
 
             ham_ad = self._dugum_metni(kart, seciciler["ad"])
             if not ham_ad:

@@ -45,6 +45,11 @@ ILETISIM_BASLANGIC_RE = re.compile(
 # ---------------------------------------------------------------------------
 #: Sıra ÖNEMLİDİR: en uzun/specifik unvan önce denenir.
 _UNVAN_DESENLERI = (
+    # İngilizce yazan siteler (ör. ODTÜ): en uzun unvan önce denenir.
+    r"Assoc(?:iate)?\.?\s*Prof(?:essor)?\.?\s*Dr\.",
+    r"Asst?\.?\s*Prof(?:essor)?\.?\s*Dr\.",
+    r"Assistant\s+Professor",
+    r"Associate\s+Professor",
     r"Prof\.?\s*Dr\.",
     r"Doç\.?\s*Dr\.",
     r"Dr\.?\s*Öğr\.?\s*Üyesi",
@@ -53,6 +58,7 @@ _UNVAN_DESENLERI = (
     r"Arş\.?\s*Gör\.",
     r"Doçent",
     r"Profesör",
+    r"Dr\.",  # yalnızca "Dr." yazan kadrolar; diğer unvanlardan SONRA denenir
 )
 _UNVAN_ALTERNATIF = "|".join(f"(?:{desen})" for desen in _UNVAN_DESENLERI)
 #: Satır başındaki unvanı yakalar (kişi kaydı başlangıcı).
