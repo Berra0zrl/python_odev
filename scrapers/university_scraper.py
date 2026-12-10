@@ -187,7 +187,7 @@ class UniversityScraper(BaseScraper):
                 logger.debug("%s: ad olarak kabul edilmedi -> %r", site.universite, ad)
                 continue
 
-            alanlar = self._alanlari_cek(kart, seciciler.get("alanlar"))
+            alanlar = self._alanlari_cek(kart, seciciler.get("alanlar")) if site.alan_kullan else []
             kayitlar.append(build_record(ad, unvan, birim, alanlar))
 
         return kayitlar
@@ -283,7 +283,7 @@ class UniversityScraper(BaseScraper):
                 blok.append(satirlar[tarama])
                 tarama += 1
 
-            alanlar = self._bloktan_alanlar(blok)
+            alanlar = self._bloktan_alanlar(blok) if site.alan_kullan else []
             kayitlar.append(build_record(ad, unvan, birim, alanlar))
             indeks = max(tarama, indeks + 1)
 

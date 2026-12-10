@@ -871,6 +871,7 @@ class TemizlikRaporu:
     gecersiz: int = 0
     birlestirilen: int = 0
     ad_duzeltilen: int = 0
+    unvan_eslesen: int = 0
     cikti: int = 0
     alan_cesidi: int = 0
     hatalar: list[str] = field(default_factory=list)
@@ -883,6 +884,7 @@ class TemizlikRaporu:
             f"Geçersiz (atlandı): {self.gecersiz}",
             f"Birleştirilen    : {self.birlestirilen}",
             f"Yazımı birleşen ad: {self.ad_duzeltilen}",
+            f"Unvanı işlenen   : {self.unvan_eslesen}",
             f"Çıktı kayıt      : {self.cikti}",
             f"Farklı alan      : {self.alan_cesidi}",
         ]
@@ -1272,6 +1274,7 @@ def temizle(
     """
     rapor = TemizlikRaporu()
     temiz_kayitlar: list[dict[str, Any]] = []
+    unvan_kayitlari: list[dict[str, str]] = []
 
     for sira, ham in enumerate(kayitlar, start=1):
         rapor.girdi += 1
@@ -1293,6 +1296,11 @@ def temizle(
             eksikler.append("birim")
         if not alanlar:
             eksikler.append("çalışma alanı")
+        # Yalnızca unvan taşıyan sayfa kaydı (alan metni güvenilmez olduğu için
+        # boş bırakılmış): atılmaz, birleştirmeden sonra unvanı OpenAlex'e işlenir.
+        if eksikler == ["çalışma alanı"] and unvan and ad and birim:
+            unvan_kayitlari.append({"ad": ad, "birim": birim, "unvan": unvan})
+            continue
         if eksikler:
             rapor.gecersiz += 1
             _hata_ekle(
@@ -1310,11 +1318,50 @@ def temizle(
     birlesik = _birlestir(temiz_kayitlar)
 
     rapor.birlestirilen = len(temiz_kayitlar) - len(birlesik)
+    rapor.unvan_eslesen, eslesmeyen = _unvanlari_isle(birlesik, unvan_kayitlari)
+    for aday in eslesmeyen:
+        rapor.gecersiz += 1
+        _hata_ekle(
+            rapor,
+            f"eşleşmeyen sayfa kaydı (OpenAlex'te yok, alan yok) -> {aday['ad']}",
+            hata_limiti,
+        )
     rapor.cikti = len(birlesik)
     rapor.alan_cesidi = len(
         {alan for kayit in birlesik for alan in kayit["calisma_alanlari"]}
     )
     return birlesik, rapor
+
+
+def _unvanlari_isle(
+    kayitlar: list[dict[str, Any]], unvan_kayitlari: list[dict[str, str]]
+) -> tuple[int, list[dict[str, str]]]:
+    """Sayfadan gelen unvanları aynı birimdeki aynı kişinin kaydına yazar.
+
+    Returns:
+        (unvanı güncellenen kayıt sayısı, eşleşmeyen sayfa kayıtları).
+    """
+    birim_dizini: dict[str, list[dict[str, Any]]] = {}
+    for kayit in kayitlar:
+        birim_dizini.setdefault(_sade(kayit["birim"]), []).append(kayit)
+
+    islenen = 0
+    eslesmeyen: list[dict[str, str]] = []
+    for aday in unvan_kayitlari:
+        bulundu = False
+        for kayit in birim_dizini.get(_sade(aday["birim"]), []):
+            if _sade(kayit["ad"]) == _sade(aday["ad"]) or _ayni_kisi_mi(
+                kayit["ad"], aday["ad"]
+            ):
+                bulundu = True
+                yeni = _unvan_sec(kayit.get("unvan", ""), aday["unvan"])
+                if yeni != kayit.get("unvan", ""):
+                    kayit["unvan"] = yeni
+                    islenen += 1
+                break
+        if not bulundu:
+            eslesmeyen.append(aday)
+    return islenen, eslesmeyen
 
 
 def _hata_ekle(rapor: TemizlikRaporu, mesaj: str, limit: int) -> None:

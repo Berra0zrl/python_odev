@@ -65,6 +65,7 @@ class UniversitySite:
     aktif: bool = True
     dogrulandi: bool = False
     seciciler: dict[str, str] = field(default_factory=dict)
+    alan_kullan: bool = True  # False: sayfadaki alan metni güvenilmez, yalnızca unvan alınır
     notlar: str = ""
 
 
@@ -76,8 +77,10 @@ UNIVERSITY_SITES: list[UniversitySite] = [
     UniversitySite(
         "Orta Doğu Teknik Üniversitesi",
         "Middle East Technical University",
-        "https://ceng.metu.edu.tr",
-        notlar="Kadro sayfası: /tr/akademik-kadro olabilir; doğrulanmalı.",
+        "https://ceng.metu.edu.tr/en/faculty-members",
+        dogrulandi=True,
+        alan_kullan=False,
+        notlar="Kadro sayfası doğrulandı; unvanlar İngilizce (Prof. Dr., Assoc. Prof. Dr.).",
     ),
     UniversitySite(
         "İstanbul Teknik Üniversitesi",
