@@ -109,7 +109,9 @@ sürüyordu; bu iki değişiklikle 1,2 saniyeye indi. Gerçek veride yaklaşık
 
 Üniversite–Alan grafında bir alanın derecesi, o alanın çalışıldığı
 üniversite sayısıdır. Derecesi eşik değerinden küçük ya da eşit olan alanlar
-listelenir; eşik kullanıcıdan alınır (menüde varsayılan 10). Karmaşıklık
+listelenir; eşik kullanıcıdan alınır (menüde varsayılan 2, ödevdeki tanım).
+Eşiğe uyan alan yoksa menü boş liste yerine en nadir 5 alanı üniversite
+sayılarıyla gösterir. Karmaşıklık
 O(m log m).
 
 Alanlar normalize edildikten sonra (45 alan) hiçbir alan yalnızca 1–2

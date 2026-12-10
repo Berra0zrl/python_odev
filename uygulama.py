@@ -150,7 +150,7 @@ class Uygulama:
             ("6", "Üniversitelerin en güçlü alanları", self.guclu_alanlar),
             ("7", "Alan profili birbirine benzeyen üniversiteler", self.benzer_universiteler),
             ("8", "Üniversiteler arası işbirliği önerileri", self.isbirligi),
-            ("9", "Nadir alanlar (az sayıda üniversitede çalışılan)", self.nadir_alanlar),
+            ("9", "Nadir alanlar (yalnızca 1-2 üniversitede çalışılan)", self.nadir_alanlar),
             ("10", "Danışman önerisi (ilgi alanlarına göre)", self.danisman),
             ("", "Analiz ve görselleştirme", None),
             ("p", "Performans: tüm çiftler vs ters indeks", self.performans),
@@ -449,12 +449,21 @@ class Uygulama:
         )
 
     def nadir_alanlar(self) -> None:
-        esik = self._sayi_sor("En fazla kaç üniversitede çalışılan alanlar", 10)
+        # Ödevdeki tanım: yalnızca bir veya iki üniversitede çalışılan alanlar.
+        esik = self._sayi_sor("En fazla kaç üniversitede çalışılan alanlar", 2)
         sonuc = ileri.nadir_alanlar(self.ag, esik)
+        if not sonuc and self.ag.universiteler:
+            # Normalize edilmiş veride her alan birkaç üniversitede olabilir;
+            # boş liste yerine en nadir alanlar üniversite sayılarıyla gösterilir.
+            print(f"Yalnızca {esik} ya da daha az üniversitede çalışılan alan yok.")
+            sonuc = ileri.nadir_alanlar(self.ag, len(self.ag.universiteler))[:5]
+            baslik = "En nadir 5 alan (üniversite sayısıyla):"
+        else:
+            baslik = f"En fazla {esik} üniversitede çalışılan {len(sonuc)} alan:"
         self._liste_yaz(
             sonuc,
-            lambda x: f"{x[0].ad} - {', '.join(u.ad for u in x[1])}",
-            f"En fazla {esik} üniversitede çalışılan {len(sonuc)} alan:",
+            lambda x: f"{x[0].ad} ({len(x[1])} üniversite) - {', '.join(u.ad for u in x[1])}",
+            baslik,
         )
 
     def danisman(self) -> None:

@@ -405,7 +405,7 @@ Menü kodları ödevdeki sorgu numaralarıyla aynıdır:
 | `6` | Üniversitelerin en güçlü 5 alanı | `universitenin_guclu_alanlari` |
 | `7` | Alan profili birbirine benzeyen üniversite çiftleri | `benzer_universiteler` |
 | `8` | Farklı üniversitelerden en benzer akademisyen çiftleri | `isbirligi_onerileri` |
-| `9` | Az sayıda üniversitede çalışılan alanlar (eşik sorulur, varsayılan 10) | `nadir_alanlar` |
+| `9` | Yalnızca 1–2 üniversitede çalışılan alanlar (eşik sorulur, varsayılan 2; hiç yoksa en nadir 5 alan gösterilir) | `nadir_alanlar` |
 | `10` | Danışman önerisi (isteğe bağlı üniversite filtresi) | `danisman_onerisi` |
 | `p` | Performans karşılaştırması (yüklü veri ya da sentetik veri) | `performans.olcum_yap` |
 | `g` | Dört graftan birinin genel çizimi | `gorsellestirme.genel_ag` |
