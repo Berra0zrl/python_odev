@@ -23,9 +23,9 @@ veriyi baştan üretmek için bkz. [3. Kullanım](#3-kullanım).
 
 | Bölüm | Dosyalar | Sorumlu |
 |---|---|---|
-| Veri toplama, temizleme, dışa aktarma, okuma | `scrapers/`, `cleaner.py`, `exporter.py`, `data_loader.py`, `main.py`, `config.py` | 1. kişi |
-| OOP sınıfları, `Graf` veri yapısı, dört graf, sorgu 1–5 | `models/`, `graf/graf.py`, `graf/akademik_ag.py`, `graf/sorgular.py`, `demo.py` | 2. kişi |
-| Sorgu 6–10, performans, görselleştirme, menü | `graf/ileri_sorgular.py`, `performans.py`, `gorsellestirme.py`, `uygulama.py` | 3. kişi |
+| Veri toplama, temizleme, dışa aktarma, okuma | `scrapers/`, `cleaner.py`, `exporter.py`, `data_loader.py`, `main.py`, `config.py` | Berra Özerol |
+| OOP sınıfları, `Graf` veri yapısı, dört graf, sorgu 1–5 | `models/`, `graf/graf.py`, `graf/akademik_ag.py`, `graf/sorgular.py`, `demo.py` | Ömer Güneş |
+| Sorgu 6–10, performans, görselleştirme, menü | `graf/ileri_sorgular.py`, `performans.py`, `gorsellestirme.py`, `uygulama.py` | Semih Erdoğan |
 | Testler | `tests/` | herkes kendi bölümü için |
 | Çıktılar ve rapor malzemesi | `ciktilar/`, `rapor/` | — |
 
